@@ -27,10 +27,19 @@ if (!sendAddr) {
     //   0x49 commit, 0x4e activate.  Hidden: 0x44 status polling, 0x4d lighting, 06 00 receiver pings,
     //   and all GET responses (read REQUESTS still show as 06 01 46 07 sends).
     var KEEP = [0x45, 0x46, 0x47, 0x49, 0x4e];
+    // --all (capture_swarm_dpi.py replaces the next line): everything Swarm sends except the constant
+    // traffic - 0x4d lighting frames, 0x44 status polls and the 06 00 00 04/05 receiver pings - so an
+    // unknown command (e.g. how the Easy-Shift layer is written) can't be filtered out.
+    var KEEP_ALL = false;
     Interceptor.attach(sendAddr, {
         onEnter: function (args) {
-            var b1 = args[1].add(1).readU8(), b2 = args[1].add(2).readU8();
-            if (b1 !== 0x01 || KEEP.indexOf(b2) < 0) return;
+            var b1 = args[1].add(1).readU8(), b2 = args[1].add(2).readU8(), b3 = args[1].add(3).readU8();
+            if (KEEP_ALL) {
+                if (b1 === 0x01 && (b2 === 0x4d || b2 === 0x44)) return;
+                if (b1 === 0x00 && b2 === 0x00 && (b3 === 0x04 || b3 === 0x05)) return;
+            } else if (b1 !== 0x01 || KEEP.indexOf(b2) < 0) {
+                return;
+            }
             var len = args[2].toInt32();
             send({ dir: 'SEND', len: len, data: hex(args[1], len) });
         }

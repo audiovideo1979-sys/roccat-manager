@@ -1,5 +1,25 @@
 # ROCCAT Manager — Handoff
 
+## Easy-Shift layer does NOT land on the mouse (seen on hardware 2026-11-28)
+
+Owner's tests, profile POE 2 in slot 2, pushed by V1.1.0 (Direct, Swarm II ended), checked in Edge:
+- Primary layer from our 0x47 block lands: side button 10 = Ctrl works (zoom with the wheel).
+- Holding button 14 (primary entry `00 00 01 0a`) does enter Easy-Shift, but the layer is the FACTORY one:
+  Easy-Shift + wheel = volume (factory k=18/19 `00 00 07 03`/`00 00 08 03`), while our entries do nothing:
+  Easy-Shift + left = F12 (`00 45 00 06`, k=15) and Easy-Shift + DPI up/down = Volume Up/Down (k=22/23).
+  The owner's keyboard F12 opens Edge DevTools, so the test is valid.
+- So the mouse applies k=0..14 of our write and ignores k=15..29. The page split doesn't explain it (F12 sits
+  in page 2 with primary entries that land). Our sequence is the April replay of a Swarm write that only
+  changed primary buttons (its ES half = factory), so nothing ever showed how Swarm writes the ES layer.
+- Swarm's own exports carry keyboard keys on the ES layer in our exact entry format (PageUp `00 4b 00 06`,
+  F1/F2, Ctrl+V `00 19 01 06`, and a function on ES-left in Grounded.dat), so the entry encoding is fine;
+  the write path for the ES half is what's missing. Do NOT guess bytes: next step is
+  `python tools/capture_swarm_dpi.py --all` while Swarm sets an Easy-Shift key (RUN_ON_PC.md), then pin the
+  fix to that capture in tests/test_sequences.py.
+- The "Read back" DPI check still reports "NOT in the read-back - rejected" while the button write lands; its
+  read format was never decoded, so treat that message as unproven (the profile-block DPI write itself is
+  still unconfirmed on the mouse).
+
 ## Main profile at Windows startup (2026-11-22, released as V1.1.0, not yet run on the PC)
 
 Per side: the sidebar's "When Windows starts on this PC, load:" stores {boot_id, slot} in

@@ -62,3 +62,21 @@ python tools/capture_swarm_dpi.py
 If nothing prints when you change the DPI, re-run with
 `python tools/capture_swarm_dpi.py --process "Turtle Beach Device Service.exe"`.
 Run the terminal as Administrator if attaching fails.
+
+## Easy-Shift capture (2026-11-28)
+
+Our Easy-Shift layer doesn't reach the mouse (the normal layer does). To see how Swarm II writes it:
+```bat
+cd /d "C:\Claude Folder\roccat-manager"
+git pull
+python tools\capture_swarm_dpi.py --all
+```
+1. Open **Swarm II** first and let it find the mouse.
+2. Run the commands above (Command Prompt **as Administrator** if it can't attach). Wait for `hooked`.
+3. In Swarm II, on the active profile, set **Easy-Shift + DPI up (button 8)** to **F12** and apply/save.
+4. Press ENTER in the Command Prompt. It prints `Saved to: ...swarm_capture_<time>.txt` - send that file.
+5. Optional: in Edge, hold button 14 and press button 8 - do the developer tools open? (Swarm's own write.)
+
+If nothing is recorded when you change it, run again with `--process "Turtle Beach Device Service.exe"`.
+Afterwards quit Swarm II (Task Manager > Turtle Beach Swarm II > End task) and push your profile again from
+ROCCAT Manager, because Swarm will have rewritten that slot.

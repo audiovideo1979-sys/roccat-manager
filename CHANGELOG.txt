@@ -1,6 +1,15 @@
 ROCCAT Manager Full — Changelog
 ================================
 
+@10 — 2026-11-28 (Easy-Shift doesn't land: hardware finding + capture tool)
+  - Seen on the mouse (owner, V1.1.0): our button block's primary half lands (side 10 = Ctrl
+    works), the Easy-Shift half is ignored - Easy-Shift + wheel still gives the factory volume,
+    our Easy-Shift + left = F12 and + DPI up/down = volume do nothing. Details in HANDOFF.
+  - tools/capture_swarm_dpi.py: --all shows every command except lighting/status/ping traffic
+    (an unknown Easy-Shift command can't be filtered out), and every capture is saved to a text
+    file to send back (--out). tests/test_capture_tool.py drives it with a stand-in frida.
+  - No byte change yet: the fix waits for a capture of Swarm writing an Easy-Shift key.
+
 @9 — 2026-11-22 (main profile at Windows startup, per side)
   - Owner's request: start with Windows and load the main profile. Owner's choices: write the
     profile then switch (not just switch: the other boot may have put another profile in that
