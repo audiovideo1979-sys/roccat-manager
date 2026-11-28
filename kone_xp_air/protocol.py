@@ -188,6 +188,12 @@ EASYSHIFT_BUTTONS = list(PRIMARY_BUTTONS)
 assert len(PRIMARY_BUTTONS) + len(EASYSHIFT_BUTTONS) == BUTTON_ENTRY_COUNT
 
 ZERO_HEADER = b'\x00\x00\x00'
+# What Swarm II itself sends on the wire when it writes buttons (live capture 2026-11-28, Easy-Shift + DPI up
+# set to F12; tests/test_sequences.py): the .dat header with flag 01, and every page selected with flag 01.
+# The zero header / flag 00 form (April inject_full.js replay) changes the primary layer but the mouse
+# ignores the Easy-Shift half of such a write (seen on hardware 2026-11-28).
+SWARM_HEADER = b'\x07\x7d\x01'
+SWARM_PAGE_FLAG = 0x01
 
 
 def dat_header(flag=0x00):
@@ -284,6 +290,10 @@ CAPTURED_BUTTON_BLOCK = bytes([
 assert len(CAPTURED_BUTTON_BLOCK) == BUTTON_BLOCK_LEN
 
 DEFAULT_BLOCK = ButtonBlock.parse(CAPTURED_BUTTON_BLOCK)
+# The template for entries the UI doesn't set, with one change: the Easy-Shift key's own Easy-Shift entry is
+# "Easy Shift" (00 00 01 0a), as Swarm II writes it (capture 2026-11-28) and as WWM.dat stores it; the April
+# capture had it empty.
+DEFAULT_BLOCK.easy_shift['easy_shift'] = 'Easy Shift'
 
 
 # ── Profile block (command 0x46): DPI stages, polling, LED colours ────────────

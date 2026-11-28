@@ -54,7 +54,8 @@ def test_entry_offsets():
 def test_changing_one_binding_touches_only_its_entry_and_checksum():
     blk = P.ButtonBlock.from_bindings({'thumb_button_1': 'Hotkey Insert'}, {})
     out = blk.to_bytes()
-    diff = [i for i in range(125) if out[i] != CAP[i]]
+    template = P.DEFAULT_BLOCK.to_bytes()
+    diff = [i for i in range(125) if out[i] != template[i]]
     assert 40 in diff and set(diff) <= {40, 123, 124}   # entry k=9 byte 0 (4c -> 49) and the checksum
     assert out[39:43].hex(' ') == '00 49 00 06'
     assert P.checksum16(out[:123]) == out[123] | (out[124] << 8)
@@ -76,11 +77,21 @@ def test_unknown_actions_keep_template_and_are_reported():
     assert blk.unsupported == [('primary', 'left_button', 'Mute'), ('easy_shift', 'middle_button', 'Macro 1')]
 
 
+def test_template_is_the_april_capture_except_the_easy_shift_keys_own_entry():
+    """Entries the UI doesn't set come from the April capture, except k=28 (the Easy-Shift key on the
+    Easy-Shift layer), which Swarm II writes as Easy Shift (capture 2026-11-28; WWM.dat stores it too)."""
+    template = P.DEFAULT_BLOCK.to_bytes()
+    k28 = P.entry_offset(28)
+    diff = {i for i in range(3, 123) if template[i] != CAP[i]}
+    assert diff <= set(range(k28, k28 + 4))
+    assert template[k28:k28 + 4].hex(' ') == '00 00 01 0a' and CAP[k28:k28 + 4].hex(' ') == '00 00 00 00'
+
+
 def test_dat_header_variant():
     blk = P.ButtonBlock.from_bindings({}, {}, header=P.dat_header(0x00))
     out = blk.to_bytes()
     assert out[:3].hex(' ') == '07 7d 00'
-    assert out[3:123] == CAP[3:123]
+    assert out[3:123] == P.DEFAULT_BLOCK.to_bytes()[3:123]
     assert P.checksum16(out[:123]) == out[123] | (out[124] << 8)
     with pytest.raises(ValueError):
         P.dat_header(256)

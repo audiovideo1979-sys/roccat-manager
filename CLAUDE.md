@@ -3,7 +3,7 @@
 ## On session start
 1. Read `HANDOFF.md` (state, open questions, the protocol reference).
 2. `CHANGELOG.txt` has the latest @N — continue from there.
-3. Run `python -m pytest -q tests` — 164 tests, no hardware needed. Keep it green.
+3. Run `python -m pytest -q tests` — 168 tests, no hardware needed. Keep it green.
 
 ## What it is
 Web UI (Flask, port 5555) that manages the five onboard profiles of a ROCCAT Kone XP Air (DPI, button
@@ -69,8 +69,8 @@ its USB receiver (VID 0x10F5, receiver PID 0x5017).
 
 ## Protocol in one paragraph
 Feature report 0x06, 30 bytes, byte 1 = 0x01 (mouse via receiver). 0x46 = profile block (75 B, 3 pages,
-DPI), 0x47 = button block (125 B, 5 pages: 3-byte header, 30 entries `[00, key, code|mods, type]`,
-sum16), 0x45 select + 0x4e activate = profile switch, `06 01 44 07` + get_feature after every write.
+DPI), 0x47 = button block (125 B, 5 pages: header `07 7d 01` + page-select flag 01 as Swarm writes it - the
+zero-header/flag-00 April form only lands the primary layer - 30 entries `[00, key, code|mods, type]`, sum16), 0x45 select + 0x4e activate = profile switch, `06 01 44 07` + get_feature after every write.
 Full tables in HANDOFF.md and `kone_xp_air/protocol.py`.
 
 ## Out of scope (per Steve)

@@ -101,11 +101,13 @@ def switch_profile(slot, activate_b5=0x01):
 
 # ── Button block, command 0x47 — byte-for-byte the working replay (inject_full.js) ──
 
-def write_button_pages(block_bytes):
+def write_button_pages(block_bytes, page_flag=P.SWARM_PAGE_FLAG):
+    """Select + write each of the 5 pages. page_flag 0x01 is what Swarm II sends (capture 2026-11-28); the
+    April replay used 0x00, which the mouse takes for the primary layer only."""
     pages = P.split_pages(block_bytes, P.BUTTON_PAGES)
-    ops = [mark('write button block (header %s)' % block_bytes[:4].hex(' '))]
+    ops = [mark('write button block (header %s, page flag %02x)' % (block_bytes[:3].hex(' '), page_flag))]
     for pg, page in enumerate(pages):
-        ops += [send(P.select_page_packet(P.CMD_BUTTONS, pg, 0x00)), sleep(0.05)] + handshake()
+        ops += [send(P.select_page_packet(P.CMD_BUTTONS, pg, page_flag)), sleep(0.05)] + handshake()
         ops += [send(P.write_page_packet(P.CMD_BUTTONS, page)), sleep(0.05)] + handshake()
     return ops
 
@@ -125,7 +127,7 @@ def activate_buttons(slot, scratch, activate_b5=0x01):
     return ops
 
 
-def write_buttons(block_bytes, slot=0, scratch=None, pre_switch=False, activate_b5=0x01):
+def write_buttons(block_bytes, slot=0, scratch=None, pre_switch=False, activate_b5=0x01, page_flag=P.SWARM_PAGE_FLAG):
     """Write a button block for `slot`. With pre_switch=False and slot=0/scratch=1 this is exactly the
     working replay. pre_switch=True first switches the mouse to `slot`, on the hypothesis that a block
     with a zero header lands in the active profile."""
@@ -134,7 +136,7 @@ def write_buttons(block_bytes, slot=0, scratch=None, pre_switch=False, activate_
     ops = []
     if pre_switch:
         ops += switch_profile(slot, _b5(activate_b5, slot)) + [sleep(0.3)]
-    ops += write_button_pages(block_bytes)
+    ops += write_button_pages(block_bytes, page_flag)
     ops += activate_buttons(slot, scratch, activate_b5)
     return ops
 

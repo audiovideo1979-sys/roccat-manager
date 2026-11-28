@@ -8,7 +8,13 @@ ROCCAT Manager Full — Changelog
   - tools/capture_swarm_dpi.py: --all shows every command except lighting/status/ping traffic
     (an unknown Easy-Shift command can't be filtered out), and every capture is saved to a text
     file to send back (--out). tests/test_capture_tool.py drives it with a stand-in frida.
-  - No byte change yet: the fix waits for a capture of Swarm writing an Easy-Shift key.
+  - Captured Swarm writing Easy-Shift + DPI up = F12 (owner's PC, same day). Differences from
+    our write: header 07 7d 01 (ours 00 00 00), page-select flag 01 (ours 00), and the
+    Easy-Shift key's own Easy-Shift entry = Easy Shift (ours empty). Transcription verified by
+    Swarm's checksums. Fixed to match - the new default ('swarm'; config key button_write
+    replaces header_mode so an old saved "zero" can't keep the old form; 'zero' = April form).
+    test_button_write_matches_swarms_easy_shift_capture pins it byte for byte; mutation-checked.
+    Pending: confirm on the mouse. Tests: 168 pass.
 
 @9 — 2026-11-22 (main profile at Windows startup, per side)
   - Owner's request: start with Windows and load the main profile. Owner's choices: write the

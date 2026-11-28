@@ -13,9 +13,18 @@ Owner's tests, profile POE 2 in slot 2, pushed by V1.1.0 (Direct, Swarm II ended
   changed primary buttons (its ES half = factory), so nothing ever showed how Swarm writes the ES layer.
 - Swarm's own exports carry keyboard keys on the ES layer in our exact entry format (PageUp `00 4b 00 06`,
   F1/F2, Ctrl+V `00 19 01 06`, and a function on ES-left in Grounded.dat), so the entry encoding is fine;
-  the write path for the ES half is what's missing. Do NOT guess bytes: next step is
-  `python tools/capture_swarm_dpi.py --all` while Swarm sets an Easy-Shift key (RUN_ON_PC.md), then pin the
-  fix to that capture in tests/test_sequences.py.
+  the write path for the ES half is what's missing.
+- **Captured the same day** (`capture_swarm_dpi.py --all`, Swarm setting Easy-Shift + DPI up = F12): Swarm
+  writes the button block with header `07 7d 01` (not `00 00 00`) and selects every page with flag `01` (not
+  `00`); its block has the Easy-Shift key's own ES entry (k=28) = Easy Shift `00 00 01 0a`. Otherwise the
+  frames are exactly ours (select page n, write 25 bytes, no commit packet). The transcription is exact:
+  each block's sum16 matches Swarm's checksum. Two `06 01 49 06 03 05 <cs>` frames preceded the first two
+  saves only (not needed for the later saves; not replicated). After a save Swarm read profile pages and
+  switched to slot 0 and back, like our activate tail.
+- **Fixed to match** (`header_mode='swarm'`, the new default; config key `button_write`; `'zero'` keeps the
+  April form): `test_button_write_matches_swarms_easy_shift_capture` rebuilds the captured frames byte for
+  byte through `KoneXPAir.write_buttons`. **Pending hardware confirmation** that the Easy-Shift layer now
+  lands (and that Easy-Shift + left button accepts a key; Swarm's own capture was on button 8).
 - The "Read back" DPI check still reports "NOT in the read-back - rejected" while the button write lands; its
   read format was never decoded, so treat that message as unproven (the profile-block DPI write itself is
   still unconfirmed on the mouse).

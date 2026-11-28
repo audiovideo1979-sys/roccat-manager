@@ -575,7 +575,9 @@ DEFAULT_MOUSE_CONFIG = {
     "backend": "auto",         # direct only: "auto" (bundled hidapi, else Swarm's DLL), or force "hid"/"dll"
     "path": None,              # direct only: HID path; None = dongle PID 0x5017, usage page 0xff03
     "activate_b5": 1,          # byte 5 of the 0x4e activate packet: 1 (working replay) or "slot"
-    "header_mode": "zero",     # button block header: "zero" (working capture) or "dat" (07 7d 00)
+    "button_write": "swarm",   # button block on the wire: "swarm" (07 7d 01 + page flag 01, Swarm's own write,
+                               # carries the Easy-Shift layer) or "zero" (April replay: primary layer only).
+                               # Replaces "header_mode", whose old saved value "zero" is now ignored.
     "wait_handle_s": 8,        # frida only: how long to wait for Swarm's handle
     "kill_swarm": False,       # direct only: stop Swarm II + Device Service before opening the receiver
     "preamble": False,         # direct only: send the SignalRGB receiver-init sequence first (A/B variant D)
@@ -616,7 +618,7 @@ def open_mouse(cfg=None):
         t = make_transport("frida", wait_handle_s=float(cfg.get("wait_handle_s", 8)), log=_log)
     b5 = cfg.get("activate_b5", 1)
     return KoneXPAir(t, activate_b5=b5 if b5 == "slot" else int(b5),
-                     header_mode=cfg.get("header_mode", "zero"),
+                     header_mode=cfg.get("button_write", "swarm"),
                      preamble=bool(cfg.get("preamble")) and kind == "direct", log=_log)
 
 

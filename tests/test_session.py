@@ -34,13 +34,15 @@ def test_push_profile_writes_dpi_then_buttons_for_the_slot():
     assert P.ProfileBlock.parse(dpi_block).dpi_x == [950] * 5
     btn_block = b''.join(page_writes(sends, P.CMD_BUTTONS))
     blk = P.ButtonBlock.parse(btn_block)
-    assert blk.header == P.ZERO_HEADER
+    assert blk.header == P.SWARM_HEADER                            # Swarm's own wire form (capture 2026-11-28)
+    assert all(s[6] == 0x01 for s in sends if s[2] == P.CMD_BUTTONS and s[4] == P.SUB_SELECT_PAGE)
     assert blk.primary['thumb_button_1'] == 'Hotkey LShift'
     assert btn_block[39:43].hex(' ') == '00 e1 00 06'                # lone modifier: modbits 0, as Swarm writes it
     assert blk.primary['side_button_1'] == 'Browser Back'
     assert blk.primary['profile_switch'] == 'Profile Cycle'      # untouched template entry
     assert blk.easy_shift['side_button_1'] == 'Hotkey PageUp'
     assert blk.easy_shift['left_button'] == 'Left Click'           # untouched template entry
+    assert blk.easy_shift['easy_shift'] == 'Easy Shift'            # as Swarm writes it (the UI doesn't set it)
     assert summary == {'slot': 2, 'name': 'Main Test', 'dpi': [950] * 5, 'buttons': True, 'unsupported': []}
     # profile-select packets: switch to 2 first, then (after DPI + buttons) scratch 3, back to 2
     selects = [s[5] for s in sends if s[2] == P.CMD_PROFILE_SELECT]
@@ -59,6 +61,14 @@ def test_push_slots_restores_active_slot_and_reports_unsupported():
     assert out[1]['unsupported'] == ["primary/left_button: 'Mute'"]
     selects = [s[5] for s in t.sends() if s[2] == P.CMD_PROFILE_SELECT]
     assert selects == [0, 1, 0, 4, 0, 4, 1]
+
+
+def test_the_april_replay_form_is_still_available():
+    t = RecordingTransport()
+    KoneXPAir(t, header_mode='zero', pre_switch=False).write_buttons(0, MAIN_TEST['keybinds'], MAIN_TEST['easy_shift'])
+    sends = t.sends()
+    assert b''.join(page_writes(sends, P.CMD_BUTTONS))[:3] == P.ZERO_HEADER
+    assert all(s[6] == 0x00 for s in sends if s[2] == P.CMD_BUTTONS and s[4] == P.SUB_SELECT_PAGE)
 
 
 def test_header_mode_dat_and_activate_slot_options():

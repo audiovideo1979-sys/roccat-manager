@@ -40,8 +40,53 @@ def test_write_buttons_equals_inject_full_js_replay():
     expected += [('send', pk('06 01 45 06 02 00 05'), 0.0), ('sleep', b'', 0.05)] + HS()
     expected += [('send', pk('06 01 4e 06 04 01 01 01 ff'), 0.0), ('sleep', b'', 0.05)] + HS()
 
-    ops = S.write_buttons(CAP, slot=0, scratch=1, pre_switch=False)
+    ops = S.write_buttons(CAP, slot=0, scratch=1, pre_switch=False, page_flag=0x00)
     assert strip_marks(ops) == expected
+
+
+# Live Frida capture of Swarm II setting Easy-Shift + DPI up (button 8) to F12 in its "Default Profile 02"
+# (tools/capture_swarm_dpi.py --all, 2026-11-28, the owner's PC; 0x44 status polls are hidden by the tool).
+# Transcribed from the capture; each block's sum16 equals the checksum Swarm put in its last two bytes.
+# Before this, the app wrote buttons the April way (header 00 00 00, page flag 00): the mouse took the primary
+# layer and ignored the Easy-Shift half (seen on hardware the same day).
+SWARM_ES_F12_PAGES = [
+    '07 7d 01 00 00 01 01 00 00 02 01 00 00 03 01 00 00 09 01 00 00 0a 01 00 e0',
+    '00 06 00 21 01 06 00 14 00 06 00 00 03 02 00 00 06 01 00 00 05 01 00 00 07',
+    '01 00 00 08 01 00 00 01 0a 00 00 01 08 00 00 01 01 00 00 02 01 00 00 04 03',
+    '00 00 07 03 00 00 08 03 00 4b 00 06 00 4e 00 06 00 45 00 06 00 06 01 06 00',
+    '4c 00 06 00 49 00 06 00 00 02 03 00 00 03 03 00 00 01 0a 00 00 0b 08 ea 03',
+]
+# The same session's first save (Ctrl+F12) and the reset to the factory Ctrl+V: only that entry and the sum change.
+SWARM_ES_CTRL_F12_PAGE3 = '00 00 07 03 00 00 08 03 00 4b 00 06 00 4e 00 06 00 45 01 06 00 06 01 06 00'
+SWARM_ES_CTRL_F12_PAGE4 = '4c 00 06 00 49 00 06 00 00 02 03 00 00 03 03 00 00 01 0a 00 00 0b 08 eb 03'
+
+
+def swarm_es_capture_sends(pages):
+    """The 10 frames Swarm sent for one button write (select page n with flag 01, write page n)."""
+    out = []
+    for pg, page in enumerate(pages):
+        out += [pk('06 01 47 06 02 %02x 01' % pg), pk('06 01 47 06 19 ' + page)]
+    return out
+
+
+def test_the_transcribed_capture_is_exact():
+    for pages in (SWARM_ES_F12_PAGES, SWARM_ES_F12_PAGES[:3] + [SWARM_ES_CTRL_F12_PAGE3, SWARM_ES_CTRL_F12_PAGE4]):
+        block = bytes.fromhex(' '.join(pages))
+        assert len(block) == P.BUTTON_BLOCK_LEN
+        assert P.checksum16(block[:123]) == block[123] | block[124] << 8
+
+
+def test_button_write_matches_swarms_easy_shift_capture():
+    """The default button write is Swarm's: header 07 7d 01, every page selected with flag 01, entries as
+    the encoder builds them - byte for byte against the captured frames."""
+    from kone_xp_air.session import KoneXPAir
+    from kone_xp_air.transport import RecordingTransport
+    captured = P.ButtonBlock.parse(bytes.fromhex(' '.join(SWARM_ES_F12_PAGES)))
+    assert captured.header == P.SWARM_HEADER and captured.easy_shift['dpi_up'] == 'Hotkey F12'
+    t = RecordingTransport()
+    KoneXPAir(t, pre_switch=False).write_buttons(1, captured.primary, captured.easy_shift)
+    button_frames = [s for s in t.sends() if s[2] == P.CMD_BUTTONS]
+    assert button_frames == swarm_es_capture_sends(SWARM_ES_F12_PAGES)
 
 
 def test_profile_write_matches_the_swarm_dpi_capture():
@@ -104,6 +149,6 @@ def test_pre_switch_prefixes_a_full_switch():
 def test_op_json_and_totals():
     ops = S.write_buttons(CAP)
     js = S.to_json(ops)
-    assert js[1] == {'k': 'send', 'd': list(pk('06 01 47 06 02 00 00')), 'l': 'mouse buttons select page 0 flag 00'}
+    assert js[1] == {'k': 'send', 'd': list(pk('06 01 47 06 02 00 01')), 'l': 'mouse buttons select page 0 flag 01'}
     assert abs(S.total_sleep(ops) - 5.9) < 1e-9
     assert len(S.only_sends(ops)) == 44
