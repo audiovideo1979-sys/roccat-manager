@@ -131,8 +131,10 @@ def run_at_login():
 def main():
     import winstartup
     at_login = winstartup.STARTUP_ARG in sys.argv[1:]
+    import tray
     if not _only_instance():
-        if not at_login:
+        # Started again while it sits in the tray: bring that window up. No answer = no window to show.
+        if not at_login and not tray.ask_running_copy_to_show():
             _message("ROCCAT Manager is already open, or it is loading your main profile onto the mouse "
                      "(after Windows starts that can take a minute or two while Google Drive starts up)."
                      "\n\nTry again in a moment.")
@@ -144,18 +146,35 @@ def main():
         import threading
         threading.Thread(target=winstartup.refresh_installed_copy, args=(sys.executable,), daemon=True).start()
 
+    running = {}    # the tray, once the window exists
+    tray.listen_for_show(lambda: running["tray"].open() if "tray" in running else None)
+
     import webview
-    from server import app  # the Flask application (ROCCAT_Manager/server.py)
+    import server   # the Flask application (ROCCAT_Manager/server.py)
 
     # Passing the Flask (WSGI) app makes pywebview serve it internally — no visible localhost port.
-    webview.create_window(
+    window = webview.create_window(
         "ROCCAT Manager",
-        app,
+        server.app,
         width=1180,
         height=820,
         min_size=(920, 640),
     )
-    webview.start()  # blocks until the window is closed
+    icon = os.path.join(server.app.static_folder, "app.ico")
+    if not os.path.isfile(icon):
+        icon = None
+    if os.name == "nt" and icon:
+        # Tray icon: closing the window hides it there; the icon reopens it and its menu has Quit.
+        # Its menu lists this side's five onboard slots; clicking one pushes it, then the page catches up.
+        running["tray"] = tray.Tray(
+            window, tray.WinFormsUi(window, icon), mouse_lock=server.MOUSE_LOCK, log=_log,
+            slots=server.tray_slots, push=server.push_tray_slot,
+            on_pushed=lambda result: window.evaluate_js("typeof loadSlots === 'function' && loadSlots()"))
+        window.events.shown += running["tray"].start
+        window.events.closing += running["tray"].on_closing
+    webview.start(icon=icon)  # blocks until the app ends (tray: Quit; no tray: the window is closed)
+    if "tray" in running:
+        running["tray"].stop()
 
 
 if __name__ == "__main__":

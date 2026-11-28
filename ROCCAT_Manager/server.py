@@ -762,6 +762,28 @@ def push_slot():
     return jsonify(result)
 
 
+def tray_boot():
+    """The side whose five slots the tray menu lists: the one this PC loads at Windows startup, else Gaming."""
+    boot_id = (winstartup.load_settings().get("startup") or {}).get("boot_id")
+    return boot_id if boot_id in ("boot1", "boot2") else "boot1"
+
+
+def tray_slots():
+    """The five onboard slots for the tray menu: [{slot 1-5, name | None, color, active}]."""
+    assigned = dict(slot_assignments(tray_boot()))
+    active = load_active_slot()
+    return [{"slot": i + 1, "name": assigned[i].get("name") if i in assigned else None,
+             "color": assigned[i].get("color") if i in assigned else None, "active": active == i}
+            for i in range(5)]
+
+
+def push_tray_slot(slot):
+    """A profile clicked on the tray menu: the same push as the page's (write the slot, leave the mouse on it)."""
+    result = push_slot_job(tray_boot(), slot)
+    result.pop("bad_request", None)
+    return result
+
+
 def load_startup_profile(boot_id, slot, shared=False, attempts=3, pause=10, sleep=time.sleep):
     """At Windows login (desktop.py --startup): write this PC's main profile to the mouse and switch to it.
     Only reads profiles: nothing is written to the (possibly not yet synced) shared folder. Never writes the

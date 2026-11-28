@@ -19,7 +19,7 @@ binaries = []
 hiddenimports = [
     "clr",            # pywebview's Windows backend (WebView2 via pythonnet)
     "_frida",         # frida's native extension (lazy-imported by transport.py)
-    "server", "drivefolders", "winstartup",
+    "server", "drivefolders", "winstartup", "tray",
     "kone_xp_air", "kone_xp_air.transport", "kone_xp_air.session", "kone_xp_air.protocol",
     "kone_xp_air.actions", "kone_xp_air.sequences", "kone_xp_air.datfile", "kone_xp_air.winput",
     # legacy .dat export helpers, imported lazily by some routes
@@ -65,5 +65,5 @@ exe = EXE(
     runtime_tmpdir=None,
     console=DEBUG,
     disable_windowed_traceback=False,
-    icon=None,
+    icon="ROCCAT_Manager/static/app.ico",   # exe, taskbar and window icon; tools/make_icon.py draws it
 )

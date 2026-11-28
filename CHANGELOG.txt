@@ -1,6 +1,48 @@
 ROCCAT Manager Full — Changelog
 ================================
 
+@13 — 2026-11-28 (tray menu: the five onboard profiles, in the app's look)
+  - Owner's request: list the five onboard profiles on the tray menu, a click pushes that one to
+    the mouse; fonts and colours like the app's "Onboard Profiles" list.
+  - tray.py: Tray.menu() gives the rows (Open / Onboard Profiles: slots 1-5 / Quit), read fresh
+    each time the menu opens. A click runs the app's own push (server.push_tray_slot ->
+    push_slot_job: write the slot, leave the mouse on it) on a worker thread, with a balloon
+    when it starts and when it ends ("Pushed X to slot N" or "Slot N was NOT written: ...").
+    Empty slots can't be clicked; all slots are greyed while a write runs; the open page reloads
+    its slots afterwards so the green "on the mouse" number follows.
+  - Which five: server.tray_boot() = the side this PC loads at Windows startup (this_pc.json),
+    else Gaming. The page's own Gaming/Work tab is not known to the tray.
+  - Look: every row is drawn by hand in the Paint event over the stock renderer, with the page's
+    colours and sizes (--bg2 background, --bg3 rounded hover, 10 px spaced caps header, 13 px
+    Segoe UI names, 9 px profile-colour dot, green number box on the slot the mouse is on),
+    scaled for DPI; the border through the renderer's RenderToolStripBorder event.
+  - Checked on the PC: the real menu rendered to an image (matches the sidebar) and a slot row
+    clicked through WinForms (push called once, rows greyed meanwhile). The owner then clicked a
+    profile on the real tray menu and confirmed it loads onto the mouse. That build is in the
+    Drive folder ROCCAT_Manager_Full and the login copy.
+  - tests/test_tray.py (+7), tests/test_server.py (+1). Tests: 187 pass.
+
+@12 — 2026-11-28 (app icon + system tray)
+  - Owner's request: an icon for the taskbar, and open the app from the system tray.
+  - ROCCAT_Manager/static/app.ico (white mouse on the UI's accent colour, 16-256 px; drawn by
+    tools/make_icon.py, which needs Pillow - the app does not). The spec sets it as the exe icon,
+    which is also the window and taskbar icon; desktop.py passes it to pywebview for dev runs.
+  - ROCCAT_Manager/tray.py: a tray icon built on the WinForms that pywebview already uses (no new
+    package). Closing the window now hides it to the tray (a one-time balloon says so); a left
+    click on the icon or "Open ROCCAT Manager" brings it back; "Quit" on its menu ends the app
+    and first waits up to 30 s for a running write to the mouse. If the icon can't be created,
+    closing the window ends the app as before.
+  - Starting the exe again while it sits in the tray shows the running window (named event
+    Local\ROCCATManager.Show) instead of the "already open" message; the message stays for the
+    copy Windows starts at login, which has no window.
+  - Checked on the PC: a live run of the real WinForms icon (close hides, Open shows, a minimised
+    window is restored, Quit waits for the lock then ends, icon removed) and the built exe (close
+    keeps it running hidden, a second start shows it in the foreground, Windows lists its tray
+    icon). The owner confirmed the icon shows in the tray overflow; Quit was not clicked by hand.
+    That build is in the Drive folder ROCCAT_Manager_Full and the login copy.
+  - The login run (--startup) is unchanged: it still loads the main profile and exits.
+    tests/test_tray.py (12). Tests: 180 pass.
+
 @11 — 2026-11-28 (Easy-Shift layer confirmed on the mouse)
   - Local build of 90e3b87 (dist\ROCCAT Manager.exe, checked to contain the 'swarm' button
     write). Owner pushed POE 2 to slot 2 and confirmed Easy-Shift + left click = F12 opens Edge

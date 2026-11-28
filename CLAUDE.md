@@ -3,7 +3,7 @@
 ## On session start
 1. Read `HANDOFF.md` (state, open questions, the protocol reference).
 2. `CHANGELOG.txt` has the latest @N — continue from there.
-3. Run `python -m pytest -q tests` — 168 tests, no hardware needed. Keep it green.
+3. Run `python -m pytest -q tests` — 187 tests, no hardware needed. Keep it green.
 
 ## What it is
 Web UI (Flask, port 5555) that manages the five onboard profiles of a ROCCAT Kone XP Air (DPI, button
@@ -16,7 +16,9 @@ its USB receiver (VID 0x10F5, receiver PID 0x5017).
   (RecordingTransport for tests, DirectHidTransport, FridaTransport + `frida_executor.js`),
   `session.py` (`KoneXPAir`), `datfile.py` (.dat exports).
 - `ROCCAT_Manager/server.py` — Flask API; `drivefolders.py` (finds Google Drive), `winstartup.py` (this PC's
-  "load my main profile at Windows startup": registry Run entry, local exe copy, login flow);
+  "load my main profile at Windows startup": registry Run entry, local exe copy, login flow); `tray.py`
+  (system tray icon: closing the window hides it there; its menu lists this side's five onboard slots - a
+  click pushes one - and Quit; drawn in the page's colours; `static/app.ico`);
   `templates/index.html` — single-file SPA;
   `profiles/stored.json` (profile library), `profiles/slots.json` (boot1/boot2 -> 5 profile ids),
   `profiles/mouse_config.json` (transport + protocol options).

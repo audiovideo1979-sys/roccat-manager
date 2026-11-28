@@ -1,5 +1,26 @@
 # ROCCAT Manager — Handoff
 
+## App icon + system tray (2026-11-28, local build, not released)
+
+`static/app.ico` is the exe/window/taskbar icon (spec `icon=`; redraw with `tools/make_icon.py`). `tray.py`:
+`Tray` (rules, tested in `tests/test_tray.py`) + `WinFormsUi` (a WinForms `NotifyIcon` created on pywebview's
+GUI thread through `window.native.Invoke`; no extra package). Closing the window hides it (pywebview `closing`
+handler returns False); the icon or a second start of the exe (`listen_for_show` / `ask_running_copy_to_show`,
+named event) shows it; the menu's Quit waits for `server.MOUSE_LOCK` (30 s) and destroys the window. The app
+now stays running until Quit, so the single-instance mutex is held all that time: a login run can't start while
+it sits in the tray (it would have nothing to do that the open app can't). The login run itself still exits
+after loading the profile; "start in the tray at login" was not asked for and is not built. Windows 11 puts a
+new tray icon in the overflow (^) until the owner drags it out or turns it on under Settings > Personalization
+> Taskbar > Other system tray icons. The menu lists the five onboard slots of this PC's side (`server.tray_boot()`: the Windows-startup choice's
+side, else Gaming - the page's Gaming/Work tab is not known to the tray); a click runs `push_slot_job` on a
+worker thread with balloons for start and result, greys the slots meanwhile, and reloads the page's slots. The
+rows are hand-drawn in each item's Paint event with the page's colours and sizes (constants at the top of the
+WinForms part of `tray.py`; change them together with `index.html`). **Confirmed by the owner** the same day: a profile
+clicked on the real tray menu loads onto the mouse.
+Checked on the PC by script and on the built exe; the owner confirmed the
+icon shows in the tray overflow (Quit not yet clicked by hand). That build is in the Drive folder and the login
+copy; no public release has it.
+
 ## Easy-Shift layer does NOT land on the mouse (seen on hardware 2026-11-28)
 
 Owner's tests, profile POE 2 in slot 2, pushed by V1.1.0 (Direct, Swarm II ended), checked in Edge:

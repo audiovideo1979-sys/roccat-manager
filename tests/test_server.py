@@ -181,3 +181,33 @@ def test_read_pages_does_not_clobber_the_remembered_active_slot(server, client):
     r = client.post('/api/mouse/read-pages', json={'cmd': 'profile', 'flag': 1}).get_json()
     assert r['success']
     assert server.load_active_slot() == 4
+
+
+def test_tray_lists_and_pushes_the_five_slots_of_this_pcs_side(server, monkeypatch):
+    choice = {}
+    monkeypatch.setattr(server.winstartup, 'load_settings', lambda path=None: dict(choice))
+    stored = {p['id']: p for p in server.load_stored()}
+    data = server.load_slots()
+    ids = [p for p in stored][:2]
+    data['boot1'] = [ids[0], None, None, None, None]
+    data['boot2'] = [None, None, ids[1], None, None]
+    server.save_slots(data)
+
+    assert server.tray_boot() == 'boot1'                        # no startup choice on this PC: Gaming
+    rows = server.tray_slots()
+    assert [r['slot'] for r in rows] == [1, 2, 3, 4, 5]
+    assert rows[0]['name'] == stored[ids[0]]['name'] and rows[0]['color'] == stored[ids[0]].get('color')
+    assert [r['name'] for r in rows[1:]] == [None] * 4 and not any(r['active'] for r in rows)
+
+    r = server.push_tray_slot(1)
+    assert r['success'] and r['active_slot'] == 0 and 'bad_request' not in r
+    assert [r['active'] for r in server.tray_slots()] == [True, False, False, False, False]
+    r = server.push_tray_slot(2)                                # nothing assigned: refused, mouse untouched
+    assert r['success'] is False and 'bad_request' not in r
+
+    choice['startup'] = {'boot_id': 'boot2', 'slot': 3}         # this PC is the Work side
+    assert server.tray_boot() == 'boot2'
+    assert [r['name'] for r in server.tray_slots()] == [None, None, stored[ids[1]]['name'], None, None]
+    assert server.push_tray_slot(3)['active_slot'] == 2
+    choice['startup'] = {'boot_id': '../x', 'slot': 1}          # a damaged settings file falls back to Gaming
+    assert server.tray_boot() == 'boot1'
