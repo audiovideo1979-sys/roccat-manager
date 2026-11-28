@@ -1,6 +1,16 @@
 ROCCAT Manager Full — Changelog
 ================================
 
+@11 — 2026-11-28 (Easy-Shift layer confirmed on the mouse)
+  - Local build of 90e3b87 (dist\ROCCAT Manager.exe, checked to contain the 'swarm' button
+    write). Owner pushed POE 2 to slot 2 and confirmed Easy-Shift + left click = F12 opens Edge
+    DevTools. So the Swarm-form write (header 07 7d 01, page flag 01) lands the Easy-Shift layer,
+    and the left button accepts a key there. Not reported back: Easy-Shift + DPI up/down = volume.
+  - The same exe is now in the Drive folder ROCCAT_Manager_Full (it held no exe before) and in
+    the login copy (%LOCALAPPDATA%\ROCCAT Manager\app; the app had already refreshed it itself).
+  - Not done: no public release carries the fix yet (V1.1.0 still writes the April form).
+    Tests: 168 pass.
+
 @10 — 2026-11-28 (Easy-Shift doesn't land: hardware finding + capture tool)
   - Seen on the mouse (owner, V1.1.0): our button block's primary half lands (side 10 = Ctrl
     works), the Easy-Shift half is ignored - Easy-Shift + wheel still gives the factory volume,

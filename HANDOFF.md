@@ -23,8 +23,12 @@ Owner's tests, profile POE 2 in slot 2, pushed by V1.1.0 (Direct, Swarm II ended
   switched to slot 0 and back, like our activate tail.
 - **Fixed to match** (`header_mode='swarm'`, the new default; config key `button_write`; `'zero'` keeps the
   April form): `test_button_write_matches_swarms_easy_shift_capture` rebuilds the captured frames byte for
-  byte through `KoneXPAir.write_buttons`. **Pending hardware confirmation** that the Easy-Shift layer now
-  lands (and that Easy-Shift + left button accepts a key; Swarm's own capture was on button 8).
+  byte through `KoneXPAir.write_buttons`.
+- **CONFIRMED on hardware the same day** (local build of 90e3b87, POE 2 pushed to slot 2): Easy-Shift + left
+  click = F12 opens Edge DevTools. The Swarm-form write lands the Easy-Shift layer and the left button takes a
+  key there. Easy-Shift + DPI up/down = volume was not reported back. That build is in the Drive folder
+  `ROCCAT_Manager_Full` and in the login copy; **no public release has it yet** (V1.1.0 writes the April form) -
+  the owner runs the release workflow for the next version after the change is ported to the public repo.
 - The "Read back" DPI check still reports "NOT in the read-back - rejected" while the button write lands; its
   read format was never decoded, so treat that message as unproven (the profile-block DPI write itself is
   still unconfirmed on the mouse).
@@ -247,8 +251,9 @@ usage page 0xFF03 — the collection the working DPI writes used). Byte 1: 0x01 
 | profile commit | `06 01 46 06 03 ff <sum16 of the 75 bytes>` | Swarm sends the profile colour's B there and sums 76 bytes; the mouse accepts the `ff` form |
 | 0x49 | `06 01 49 06 03 05 cs cs` | seen after profile writes in the SignalRGB capture; not in the button capture |
 
-Button block (command 0x47, 125 bytes = 5 pages): 3-byte header (`00 00 00` on the wire; `07 7d <flag>` in
-`.dat` files and Swarm's memory — the flag is not the slot), 30 four-byte entries at offset 3+4k, 16-bit
+Button block (command 0x47, 125 bytes = 5 pages): 3-byte header (`07 7d 01` on the wire with page-select
+flag 01, as Swarm writes it - seen on the mouse 2026-11-28 to land both layers; the April `00 00 00` / flag 00
+form lands only the primary layer), 30 four-byte entries at offset 3+4k, 16-bit
 little-endian sum of bytes 0..122 at the end. Entries k=0..14 are the 15 inputs in this order: left,
 right, middle, wheel up, wheel down, side 10, side 11, top 8 (DPI up), top 9 (DPI down), thumb 12, thumb
 13, tilt, tilt, Easy-Shift (14), profile switch (15, underside). k=15..29 are the same inputs on the
